@@ -11,3 +11,10 @@
 - All model outputs and claims must be validated against the original CSV.
   Preliminary figures discussed before repository setup are not treated as
   verified final results.
+
+## Course-checker review fixes
+- Raised the data-source attribution to the required 16px minimum.
+- Expanded React Icons validation to accept all `react-icons/*` entry points.
+- Added checks for side-effect, static, re-export, and dynamic imports.
+- Restricted relative imports to paths contained within `app/`.
+- Added regression tests for allowed and rejected import patterns.
