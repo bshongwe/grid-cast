@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <title>GRIDCAST project thumbnail placeholder</title>
+  <rect width="1280" height="720" fill="#101b2b"/>
+  <path d="M0 570 L1280 570" stroke="#83d5c8" stroke-width="4"/>
+  <text x="80" y="250" fill="#83d5c8" font-family="Arial, sans-serif" font-size="42">PROBABILITY × ENERGY</text>
+  <text x="80" y="390" fill="#ffffff" font-family="Arial, sans-serif" font-size="112" font-weight="bold">GRIDCAST</text>
+  <text x="84" y="470" fill="#bdc9d5" font-family="Arial, sans-serif" font-size="34">Can probability predict the next blackout?</text>
+</svg>
