@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "check": "node tools/check.mjs",
+    "test": "node --test tools/check.test.mjs",
     "build": "vite build"
   },
   "dependencies": {
