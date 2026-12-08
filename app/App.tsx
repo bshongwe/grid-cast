@@ -43,7 +43,7 @@ export default function App() {
           Data analysis and validation are being implemented. No forecast or
           model performance claim is published in this scaffold.
         </p>
-        <p style={{fontSize: 15, color: '#83d5c8'}}>
+        <p style={{fontSize: 16, color: '#83d5c8'}}>
           Data source: EskomSePush historical CSV export supplied for GRIDCAST.
         </p>
       </section>
