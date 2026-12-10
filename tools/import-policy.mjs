@@ -5,6 +5,69 @@ const ALLOWED_PACKAGES = new Set([
   'sweetalert2', 'katex',
 ]);
 
+function skipQuotedString(source, index, quote) {
+  index += 1;
+  while (index < source.length) {
+    if (source[index] === '\\\\') {
+      index += 2;
+    } else if (source[index] === quote) {
+      return index + 1;
+    } else {
+      index += 1;
+    }
+  }
+  return index;
+}
+
+function findTemplateExpressionEnd(source, index) {
+  let depth = 0;
+
+  while (index < source.length) {
+    const char = source[index];
+    const next = source[index + 1];
+
+    if (char === '"' || char === "'") {
+      index = skipQuotedString(source, index, char);
+    } else if (char === '`') {
+      index = skipTemplateLiteral(source, index);
+    } else if (char === '/' && next === '/') {
+      const end = source.indexOf('\\n', index + 2);
+      index = end === -1 ? source.length : end + 1;
+    } else if (char === '/' && next === '*') {
+      const end = source.indexOf('*/', index + 2);
+      index = end === -1 ? source.length : end + 2;
+    } else if (char === '{') {
+      depth += 1;
+      index += 1;
+    } else if (char === '}') {
+      if (depth === 0) return index;
+      depth -= 1;
+      index += 1;
+    } else {
+      index += 1;
+    }
+  }
+
+  return source.length;
+}
+
+function skipTemplateLiteral(source, index) {
+  index += 1;
+  while (index < source.length) {
+    if (source[index] === '\\\\') {
+      index += 2;
+    } else if (source[index] === '`') {
+      return index + 1;
+    } else if (source[index] === '$' && source[index + 1] === '{') {
+      const end = findTemplateExpressionEnd(source, index + 2);
+      index = end < source.length ? end + 1 : end;
+    } else {
+      index += 1;
+    }
+  }
+  return index;
+}
+
 function tokenize(source) {
   const tokens = [];
   let index = 0;
@@ -13,12 +76,12 @@ function tokenize(source) {
     const char = source[index];
     const next = source[index + 1];
 
-    if (/\s/.test(char)) {
+    if (/\\s/.test(char)) {
       index += 1;
       continue;
     }
     if (char === '/' && next === '/') {
-      index = source.indexOf('\n', index + 2);
+      index = source.indexOf('\\n', index + 2);
       if (index === -1) break;
       continue;
     }
@@ -28,12 +91,11 @@ function tokenize(source) {
       continue;
     }
     if (char === '"' || char === "'") {
-      const quote = char;
       const start = index;
       let value = '';
       index += 1;
-      while (index < source.length && source[index] !== quote) {
-        if (source[index] === '\\' && index + 1 < source.length) {
+      while (index < source.length && source[index] !== char) {
+        if (source[index] === '\\\\' && index + 1 < source.length) {
           value += source[index + 1];
           index += 2;
         } else {
@@ -47,24 +109,42 @@ function tokenize(source) {
     }
     if (char === '`') {
       const start = index;
+      tokens.push({type: 'template-boundary', value: '`', start});
       index += 1;
       while (index < source.length) {
-        if (source[index] === '\\') {
+        if (source[index] === '\\\\') {
           index += 2;
         } else if (source[index] === '`') {
+          tokens.push({
+            type: 'template-boundary', value: '`', start: index,
+          });
           index += 1;
           break;
+        } else if (source[index] === '$' && source[index + 1] === '{') {
+          const expressionStart = index + 2;
+          const expressionEnd = findTemplateExpressionEnd(
+            source, expressionStart,
+          );
+          tokens.push({
+            type: 'template-boundary', value: '${', start: index,
+          });
+          tokens.push(...tokenize(source.slice(expressionStart, expressionEnd)));
+          tokens.push({
+            type: 'template-boundary', value: '}', start: expressionEnd,
+          });
+          index = expressionEnd < source.length
+            ? expressionEnd + 1
+            : expressionEnd;
         } else {
           index += 1;
         }
       }
-      tokens.push({type: 'template', value: '', start});
       continue;
     }
     if (/[A-Za-z_$]/.test(char)) {
       const start = index;
       index += 1;
-      while (index < source.length && /[\w$]/.test(source[index])) {
+      while (index < source.length && /[\\w$]/.test(source[index])) {
         index += 1;
       }
       tokens.push({
@@ -127,7 +207,7 @@ function extractImports(source) {
 
     for (let cursor = index + 1; cursor < tokens.length; cursor += 1) {
       const current = tokens[cursor];
-      if (current.value === ';') break;
+      if (current.value === ';' || current.type === 'template-boundary') break;
       if (
         cursor > index + 1 &&
         current.type === 'identifier' &&
