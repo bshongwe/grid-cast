@@ -42,16 +42,16 @@ test('checks re-export declarations', () => {
 });
 
 test('does not treat comments as imports', () => {
-  assert.deepEqual(errors("// import 'vite';\\n/* import '../outside'; */"), []);
+  assert.deepEqual(errors("// import 'vite';\n/* import '../outside'; */"), []);
 });
 
 test('does not parse import-like text inside string literals', () => {
   assert.deepEqual(errors('const example = "import \'vite\';";'), []);
-  assert.deepEqual(errors('const example = "import(\\\'vite\\\')";'), []);
+  assert.deepEqual(errors('const example = "import(\'vite\')";'), []);
 });
 
 test('checks imports in multiline declarations', () => {
-  assert.deepEqual(errors("import {\\n  useState,\\n} from 'vite';"), [
+  assert.deepEqual(errors("import {\n  useState,\n} from 'vite';"), [
     'disallowed import vite',
   ]);
 });
