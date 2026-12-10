@@ -42,7 +42,7 @@ test('checks re-export declarations', () => {
 });
 
 test('does not treat comments as imports', () => {
-  assert.deepEqual(errors("// import 'vite';\n/* import '../outside'; */"), []);
+  assert.deepEqual(errors("// import 'vite';\\n/* import '../outside'; */"), []);
 });
 
 test('does not parse import-like text inside string literals', () => {
@@ -51,7 +51,34 @@ test('does not parse import-like text inside string literals', () => {
 });
 
 test('checks imports in multiline declarations', () => {
-  assert.deepEqual(errors("import {\n  useState,\n} from 'vite';"), [
+  assert.deepEqual(errors("import {\\n  useState,\\n} from 'vite';"), [
     'disallowed import vite',
+  ]);
+});
+
+test('checks dynamic imports inside template interpolations', () => {
+  assert.deepEqual(errors("const value = `${import('vite')}`;"), [
+    'disallowed import vite',
+  ]);
+  assert.deepEqual(errors("const value = `${import('react-icons/fi')}`;"), []);
+});
+
+test('checks nested template interpolation expressions', () => {
+  assert.deepEqual(errors("const value = `${`nested ${import('vite')}`}`;"), [
+    'disallowed import vite',
+  ]);
+  assert.deepEqual(errors("const value = `${call({value: import('vite')})}`;"), [
+    'disallowed import vite',
+  ]);
+});
+
+test('does not treat template text as executable imports', () => {
+  assert.deepEqual(errors("const value = `import('vite')`;"), []);
+  assert.deepEqual(errors("const value = `text ${'import(\\'vite\\')'}`;"), []);
+});
+
+test('checks nonliteral dynamic imports inside interpolation', () => {
+  assert.deepEqual(errors('const value = `${import(packageName)}`;'), [
+    'dynamic import must use a string literal',
   ]);
 });
